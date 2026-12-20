@@ -1,0 +1,33 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: go-analytics-monitor
+  labels:
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: go-analytics
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: go-analytics-alerts
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: analytics.rules
+      rules:
+        - alert: HighAnomalyRate
+          expr: rate(service_anomalies_detected_total[1m]) * 60 > 5
+          for: 30s
+          labels:
+            severity: warning
+          annotations:
+            summary: "Высокая частота аномалий RPS (> 5 в минуту)"
+            description: "Сервис зафиксировал более 5 статистических аномалий за последнюю минуту."
